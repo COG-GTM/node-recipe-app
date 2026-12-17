@@ -19,7 +19,7 @@ Some ideas of what to add:
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=1026168589)
 
-You can also run locally with the help of Dev Containers. If you want to run outside of a container, the setup should be the following commands in your terminal:
+You can also run locally with the help of Dev Containers. If you want to run outside of a container, install Node.js 22 or later, then run the following commands in your terminal:
 
 ```bash
 npm install
