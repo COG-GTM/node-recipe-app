@@ -1,11 +1,11 @@
-const sqlite3 = require('sqlite3')
-const { open } = require('sqlite')
+const path = require('path')
+const { getDbConnection } = require('../src/database/connection')
+const { createTables } = require('../src/database/schema')
+
+const testDbPath = path.join(__dirname, '..', `test-database-${process.env.JEST_WORKER_ID}.sqlite`)
 
 async function getTestDbConnection() {
-	return open({
-		filename: './test-database.sqlite',
-		driver: sqlite3.Database,
-	})
+	return getDbConnection(testDbPath)
 }
 
 async function initializeTestDb() {
@@ -14,15 +14,4 @@ async function initializeTestDb() {
 	return db
 }
 
-async function createTables(db) {
-	// Create the 'recipes' table to store recipe information
-	await db.exec(`CREATE TABLE IF NOT EXISTS recipes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-    title TEXT NOT NULL,
-    description TEXT,
-    ingredients TEXT,
-    method TEXT
-  )`)
-}
-
-module.exports = { getTestDbConnection, initializeTestDb }
+module.exports = { testDbPath, getTestDbConnection, initializeTestDb }

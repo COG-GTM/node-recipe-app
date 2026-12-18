@@ -10,6 +10,7 @@
         
         <!-- Recipe Details -->
         <div id="recipe-details" class="recipe-content">
+            {{#if recipe.tags}}<p><strong>Tags:</strong> {{recipe.tags}}</p>{{/if}}
             <div class="recipe-section">
                 <h2>Ingredients</h2>
                 <div class="ingredients">
@@ -62,6 +63,11 @@
                 <div class="form-group">
                     <label for="edit-method">Method:</label>
                     <textarea id="edit-method" name="method" rows="6" required>{{recipe.method}}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-tags">Tags (comma-separated):</label>
+                    <input type="text" id="edit-tags" name="tags" value="{{recipe.tags}}">
                 </div>
                 
                 <div class="form-actions">

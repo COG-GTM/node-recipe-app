@@ -64,4 +64,120 @@ describe('Routes', () => {
     expect(recipe).toBeDefined();
     expect(recipe.title).toBe(newRecipe.title);
   });
+
+  test('recipe creation and editing support exact, case-insensitive tag filtering', async () => {
+    const recipe = { title: 'Salad', ingredients: 'Lettuce', method: 'Toss' };
+    const created = await request(app).post('/recipes').type('form')
+      .send({ ...recipe, tags: ' Quick, vegan, QUICK, ,' });
+    expect(created.status).toBe(302);
+    const { id, tags } = await db.get('SELECT id, tags FROM recipes WHERE title = ?', [recipe.title]);
+    expect(tags).toBe('quick, vegan');
+    await db.run("INSERT INTO recipes (title, tags) VALUES ('Dip', 'non-vegan')");
+
+    const filtered = await request(app).get('/recipes').query({ tag: ' VEGAN ' });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.view).toBe('recipes');
+    expect(filtered.body.locals.recipes.map(row => row.title)).toEqual(['Salad']);
+    const partial = await request(app).get('/recipes').query({ tag: 'veg' });
+    expect(partial.body.locals.recipes).toEqual([]);
+
+    const updated = await request(app).post(`/recipes/${id}/edit`).type('form')
+      .send({ ...recipe, tags: 'dinner, family meal' });
+    expect(updated.headers.location).toBe(`/recipes/${id}`);
+    const detail = await request(app).get(`/recipes/${id}`);
+    expect(detail.body.locals.recipe.tags).toBe('dinner, family meal');
+    const filteredAfterEdit = await request(app).get('/recipes').query({ tag: 'Family Meal' });
+    expect(filteredAfterEdit.body.locals.recipes.map(row => row.title)).toEqual(['Salad']);
+    const unfiltered = await request(app).get('/recipes');
+    expect(unfiltered.body.locals.recipes).toHaveLength(2);
+  });
+
+  test('collection routes create a collection and add or remove membership', async () => {
+    const first = await db.run("INSERT INTO recipes (title) VALUES ('Soup')");
+    const second = await db.run("INSERT INTO recipes (title) VALUES ('Toast')");
+    const blank = await request(app).post('/collections').type('form').send({ name: '  ' });
+    expect(blank.status).toBe(400);
+    const created = await request(app).post('/collections').type('form').send({ name: ' Lunch ' });
+    expect(created.status).toBe(302);
+    const path = created.headers.location;
+
+    const index = await request(app).get('/collections');
+    expect(index.body.view).toBe('collections');
+    expect(index.body.locals.collections).toEqual([{ id: 1, name: 'Lunch' }]);
+
+    const empty = await request(app).get(path);
+    expect(empty.body.view).toBe('collection');
+    expect(empty.body.locals.recipes).toEqual([]);
+    expect(empty.body.locals.availableRecipes.map(row => row.id)).toEqual([first.lastID, second.lastID]);
+
+    for (let i = 0; i < 2; i++) {
+      const added = await request(app).post(`${path}/recipes`).type('form').send({ recipeId: first.lastID });
+      expect(added.headers.location).toBe(path);
+    }
+    const updated = await request(app).get(path);
+    expect(updated.body.locals.recipes.map(row => row.title)).toEqual(['Soup']);
+    expect(updated.body.locals.availableRecipes).toEqual([{ id: second.lastID, title: 'Toast' }]);
+
+    const removed = await request(app).post(`${path}/recipes/${first.lastID}/remove`);
+    expect(removed.headers.location).toBe(path);
+    expect((await request(app).get(path)).body.locals.recipes).toEqual([]);
+    expect(await db.get('SELECT title FROM recipes WHERE id = ?', [first.lastID])).toEqual({ title: 'Soup' });
+
+    expect((await request(app).post(`${path}/recipes`).send({ recipeId: 999 })).status).toBe(404);
+    expect((await request(app).get('/collections/999')).status).toBe(404);
+  });
+
+  test('exports all recipes or only collection members as importable JSON', async () => {
+    const first = await db.run("INSERT INTO recipes (title, description, tags) VALUES ('Soup', 'Hot soup', 'lunch')");
+    await db.run("INSERT INTO recipes (title) VALUES ('Toast')");
+    const { lastID } = await db.run("INSERT INTO collections (name) VALUES ('Lunch')");
+    await db.run('INSERT INTO collection_recipes (collection_id, recipe_id) VALUES (?, ?)', [lastID, first.lastID]);
+
+    const all = await request(app).get('/recipes/export');
+    expect(all.status).toBe(200);
+    expect(all.headers['content-type']).toMatch(/^application\/json/);
+    expect(all.headers['content-disposition']).toContain('recipes.json');
+    expect(all.body.map(row => row.title)).toEqual(['Soup', 'Toast']);
+
+    const collection = await request(app).get(`/collections/${lastID}/export`);
+    expect(collection.status).toBe(200);
+    expect(collection.headers['content-disposition']).toContain(`collection-${lastID}.json`);
+    expect(collection.body).toEqual([all.body[0]]);
+    expect((await request(app).get('/collections/999/export')).status).toBe(404);
+
+    const imported = await request(app).post('/recipes/import').send(collection.body);
+    expect(imported.status).toBe(201);
+    expect(imported.body).toEqual({ imported: 1 });
+    const rows = await db.all("SELECT * FROM recipes WHERE title = 'Soup' ORDER BY id");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual({ ...rows[0], id: expect.any(Number) });
+    expect(rows[1].id).not.toBe(rows[0].id);
+    expect(await db.all('SELECT recipe_id FROM collection_recipes')).toEqual([{ recipe_id: first.lastID }]);
+  });
+
+  test('the import form accepts valid JSON and reports malformed JSON', async () => {
+    expect((await request(app).get('/recipes/import')).body.view).toBe('import');
+    const invalid = await request(app).post('/recipes/import').type('form').send({ json: '[{' });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body).toEqual({ view: 'import', locals: { error: 'Enter valid JSON.', json: '[{' } });
+
+    const json = JSON.stringify([{ title: 'Pancakes', tags: ' Quick, breakfast ' }, { title: 'Oatmeal' }]);
+    const imported = await request(app).post('/recipes/import').type('form').send({ json });
+    expect(imported.headers.location).toBe('/recipes');
+    expect(await db.all('SELECT title, tags FROM recipes ORDER BY id')).toEqual([
+      { title: 'Pancakes', tags: 'quick, breakfast' },
+      { title: 'Oatmeal', tags: '' }
+    ]);
+  });
+
+  test('invalid JSON imports reject the whole batch', async () => {
+    const wrongShape = await request(app).post('/recipes/import').send({ title: 'Not an array' });
+    expect(wrongShape.status).toBe(400);
+    const invalidTitle = await request(app).post('/recipes/import').send([{ title: 'Valid' }, { title: ' ' }]);
+    expect(invalidTitle.status).toBe(400);
+    expect(invalidTitle.body.error).toMatch(/Recipe 2/);
+    const invalidTags = await request(app).post('/recipes/import').send([{ title: 'Valid', tags: [] }]);
+    expect(invalidTags.status).toBe(400);
+    expect(await db.all('SELECT * FROM recipes')).toEqual([]);
+  });
 });

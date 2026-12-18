@@ -3,6 +3,19 @@
         <h1>All Recipes</h1>
         <button class="btn btn-primary" onclick="showAddForm()">Add New Recipe</button>
     </div>
+
+    <form action="/recipes" method="GET" class="recipe-form">
+        <div class="form-group">
+            <label for="tag-filter">Filter by tag:</label>
+            <input type="text" id="tag-filter" name="tag" value="{{tag}}">
+        </div>
+        <div class="recipe-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {{#if tag}}<a href="/recipes" class="btn btn-secondary">Clear filter</a>{{/if}}
+            <a href="/recipes/import" class="btn btn-secondary">Import JSON</a>
+            <a href="/recipes/export" class="btn btn-secondary">Export All Recipes</a>
+        </div>
+    </form>
     
     <!-- Add Recipe Form (initially hidden) -->
     <div id="add-recipe-form" class="recipe-form" style="display: none;">
@@ -22,6 +35,11 @@
                 <label for="method">Method:</label>
                 <textarea id="method" name="method" rows="6" placeholder="Step-by-step method" required></textarea>
             </div>
+
+            <div class="form-group">
+                <label for="tags">Tags (comma-separated):</label>
+                <input type="text" id="tags" name="tags">
+            </div>
             
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Add Recipe</button>
@@ -38,6 +56,7 @@
                 <h3><a href="/recipes/{{id}}">{{title}}</a></h3>
                 <div class="recipe-preview">
                     <p><strong>Ingredients:</strong> {{truncate ingredients 100}}</p>
+                    {{#if tags}}<p><strong>Tags:</strong> {{tags}}</p>{{/if}}
                 </div>
                 <div class="recipe-actions">
                     <a href="/recipes/{{id}}" class="btn btn-sm">View Details</a>
@@ -46,7 +65,11 @@
             {{/each}}
         {{else}}
             <div class="no-recipes">
-                <p>No recipes found. <a href="#" onclick="showAddForm()">Add your first recipe!</a></p>
+                {{#if tag}}
+                    <p>No recipes found with the tag “{{tag}}”.</p>
+                {{else}}
+                    <p>No recipes found. <a href="#" onclick="showAddForm()">Add your first recipe!</a></p>
+                {{/if}}
             </div>
         {{/if}}
     </div>

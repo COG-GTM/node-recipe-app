@@ -21,7 +21,7 @@ async function createInitialRecords(db) {
 					.join('\n')
 				
 				// Update ingredients with newlines by splitting on commas
-				const updatedIngredients = recipe.ingredients
+				const updatedIngredients = recipe.ingredients === null ? null : recipe.ingredients
 					.split(', ')
 					.map(ingredient => ingredient.trim())
 					.filter(ingredient => ingredient.length > 0)

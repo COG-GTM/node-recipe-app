@@ -1,4 +1,6 @@
 const { getTestDbConnection, initializeTestDb } = require('./test-database');
+const { getDbConnection } = require('../src/database/connection');
+const { createTables } = require('../src/database/schema');
 
 describe('Database Operations', () => {
   let db;
@@ -32,5 +34,28 @@ describe('Database Operations', () => {
     expect(recipe.title).toBe(title);
     expect(recipe.ingredients).toBe(ingredients);
     expect(recipe.method).toBe(method);
+  });
+
+  test('should add tags to an existing database without losing recipes', async () => {
+    const legacyDb = await getDbConnection(':memory:');
+    try {
+      await legacyDb.exec(`
+        CREATE TABLE recipes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+          title TEXT NOT NULL,
+          description TEXT,
+          ingredients TEXT,
+          method TEXT
+        );
+        INSERT INTO recipes (title, ingredients) VALUES ('Legacy recipe', 'Flour');
+      `);
+      await createTables(legacyDb);
+      await createTables(legacyDb);
+      expect(await legacyDb.get('SELECT * FROM recipes')).toMatchObject({
+        id: 1, title: 'Legacy recipe', ingredients: 'Flour', tags: ''
+      });
+    } finally {
+      await legacyDb.close();
+    }
   });
 });

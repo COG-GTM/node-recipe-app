@@ -1,0 +1,24 @@
+<div class="recipes-container">
+    <div class="recipes-header">
+        <h1>Recipe Collections</h1>
+    </div>
+
+    <form action="/collections" method="POST" class="recipe-form">
+        {{#if error}}<p role="alert">{{error}}</p>{{/if}}
+        <div class="form-group">
+            <label for="collection-name">Collection name:</label>
+            <input type="text" id="collection-name" name="name" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Create Collection</button>
+    </form>
+
+    <div class="recipes-grid">
+        {{#each collections}}
+            <div class="recipe-card">
+                <h2><a href="/collections/{{id}}">{{name}}</a></h2>
+            </div>
+        {{else}}
+            <p>No collections yet.</p>
+        {{/each}}
+    </div>
+</div>

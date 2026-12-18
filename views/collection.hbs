@@ -1,0 +1,38 @@
+<div class="recipes-container">
+    <div class="recipe-header">
+        <h1>{{collection.name}}</h1>
+        <div class="recipe-actions">
+            <a href="/collections/{{collection.id}}/export" class="btn btn-primary">Export Collection</a>
+            <a href="/collections" class="btn btn-secondary">Back to Collections</a>
+        </div>
+    </div>
+
+    {{#if availableRecipes}}
+        <form action="/collections/{{collection.id}}/recipes" method="POST" class="recipe-form">
+            <div class="form-group">
+                <label for="collection-recipe">Recipe to add:</label>
+                <select id="collection-recipe" name="recipeId" required>
+                    <option value="">Select a recipe</option>
+                    {{#each availableRecipes}}
+                        <option value="{{id}}">{{title}}</option>
+                    {{/each}}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add to Collection</button>
+        </form>
+    {{/if}}
+
+    <div class="recipes-grid">
+        {{#each recipes}}
+            <div class="recipe-card">
+                <h2><a href="/recipes/{{id}}">{{title}}</a></h2>
+                {{#if tags}}<p><strong>Tags:</strong> {{tags}}</p>{{/if}}
+                <form action="/collections/{{../collection.id}}/recipes/{{id}}/remove" method="POST">
+                    <button type="submit" class="btn btn-secondary">Remove from Collection</button>
+                </form>
+            </div>
+        {{else}}
+            <p>No recipes in this collection yet.</p>
+        {{/each}}
+    </div>
+</div>
