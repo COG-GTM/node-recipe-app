@@ -3,6 +3,12 @@
         <h1>All Recipes</h1>
         <button class="btn btn-primary" onclick="showAddForm()">Add New Recipe</button>
     </div>
+
+    <form class="search-form" action="/recipes" method="GET">
+        <input type="search" name="q" value="{{q}}" placeholder="Search recipes by title" aria-label="Search recipes">
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {{#if q}}<a href="/recipes" class="btn btn-sm">Clear</a>{{/if}}
+    </form>
     
     <!-- Add Recipe Form (initially hidden) -->
     <div id="add-recipe-form" class="recipe-form" style="display: none;">
@@ -46,7 +52,11 @@
             {{/each}}
         {{else}}
             <div class="no-recipes">
+                {{#if q}}
+                <p>No recipes match "{{q}}". <a href="/recipes">Show all recipes</a></p>
+                {{else}}
                 <p>No recipes found. <a href="#" onclick="showAddForm()">Add your first recipe!</a></p>
+                {{/if}}
             </div>
         {{/if}}
     </div>
