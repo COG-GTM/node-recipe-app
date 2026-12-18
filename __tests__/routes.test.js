@@ -228,6 +228,23 @@ describe('Routes', () => {
     expect(await db.all('SELECT title FROM recipes ORDER BY id')).toEqual([{ title }, { title }]);
   });
 
+  test('multiline import titles stay readable when saved from the single-line edit form', async () => {
+    const imported = await request(app).post('/recipes/import').send([
+      { title: 'Family\r\nSoup\nRecipe' }, { title: '\r\n' }
+    ]);
+    expect(imported.status).toBe(201);
+    const exported = await request(app).get('/recipes/export');
+    const [recipe, blank] = exported.body;
+    expect(recipe.title).toBe('Family Soup Recipe');
+    expect(blank.title).toBe(' ');
+
+    const edited = await request(app).post(`/recipes/${recipe.id}/edit`).type('form')
+      .send({ title: recipe.title, ingredients: '', method: '' });
+    expect(edited.status).toBe(302);
+    const detail = await request(app).get(`/recipes/${recipe.id}`);
+    expect(detail.body.locals.recipe.title).toBe('Family Soup Recipe');
+  });
+
   test('a title-only recipe imports with empty editable ingredients and method', async () => {
     expect((await request(app).post('/recipes/import').send([{ title: 'Oatmeal' }])).status).toBe(201);
     const { id } = await db.get("SELECT id FROM recipes WHERE title = 'Oatmeal'");

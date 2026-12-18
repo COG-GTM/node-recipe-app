@@ -32,7 +32,13 @@ function validateImport(recipes) {
 			typeof tags !== 'string') {
 			return { error: `Recipe ${index + 1} must use text for description, ingredients, method and tags.` }
 		}
-		validated.push({ title, description, ingredients, method, tags: normalizeTags(tags) })
+		validated.push({
+			title: title.replace(/[\r\n\u2028\u2029]+/g, ' '),
+			description,
+			ingredients,
+			method,
+			tags: normalizeTags(tags),
+		})
 	}
 	return { recipes: validated }
 }
