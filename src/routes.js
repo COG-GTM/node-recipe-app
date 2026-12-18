@@ -24,8 +24,8 @@ function validateImport(recipes) {
 
 	const validated = []
 	for (const [index, recipe] of recipes.entries()) {
-		if (!recipe || typeof recipe.title !== 'string' || !recipe.title.trim()) {
-			return { error: `Recipe ${index + 1} must have a non-empty title.` }
+		if (!recipe || typeof recipe.title !== 'string') {
+			return { error: `Recipe ${index + 1} must have a text title.` }
 		}
 		const { title, description = null, ingredients = null, method = null, tags = '' } = recipe
 		if ([description, ingredients, method].some(field => field !== null && typeof field !== 'string') ||

@@ -32,7 +32,7 @@ Visit `http://localhost:3000` to start managing your recipes.
 - Open **Collections** from the navigation to create a named collection and manage its recipes. Removing a recipe from a collection does not delete the recipe.
 - Add comma-separated tags when creating or editing a recipe. Filter by one exact tag from the recipe list or with `GET /recipes?tag=dinner`. Tags are matched case-insensitively.
 - Download a JSON array of recipes from `GET /recipes/export` or `GET /collections/:id/export`. Collection exports contain only the recipes in that collection.
-- Paste an exported array into the **Import JSON** form or send it as an `application/json` request to `POST /recipes/import`. Each entry needs a non-empty `title`; `description`, `ingredients`, `method`, and comma-separated `tags` are optional text fields. Imports append new recipes with new IDs and do not restore collection membership.
+- Paste an exported array into the **Import JSON** form or send it as an `application/json` request to `POST /recipes/import`. Each entry needs a text `title`; `description`, `ingredients`, `method`, and comma-separated `tags` are optional text fields. Imports append new recipes with new IDs and do not restore collection membership.
 
 ## License
 

@@ -193,10 +193,19 @@ describe('Routes', () => {
     expect(ordinary.status).toBe(413);
   });
 
+  test('a recipe with an existing blank title round-trips without changing the title', async () => {
+    const title = '  ';
+    const created = await request(app).post('/recipes').type('form').send({ title, ingredients: 'Oil', method: 'Mix' });
+    expect(created.status).toBe(302);
+    const exported = await request(app).get('/recipes/export');
+    expect((await request(app).post('/recipes/import').send(exported.body)).status).toBe(201);
+    expect(await db.all('SELECT title FROM recipes ORDER BY id')).toEqual([{ title }, { title }]);
+  });
+
   test('invalid JSON imports reject the whole batch', async () => {
     const wrongShape = await request(app).post('/recipes/import').send({ title: 'Not an array' });
     expect(wrongShape.status).toBe(400);
-    const invalidTitle = await request(app).post('/recipes/import').send([{ title: 'Valid' }, { title: ' ' }]);
+    const invalidTitle = await request(app).post('/recipes/import').send([{ title: 'Valid' }, { title: null }]);
     expect(invalidTitle.status).toBe(400);
     expect(invalidTitle.body.error).toMatch(/Recipe 2/);
     const invalidTags = await request(app).post('/recipes/import').send([{ title: 'Valid', tags: [] }]);
