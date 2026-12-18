@@ -1,11 +1,18 @@
+function normalizeTag(tag) {
+	return tag.replace(/[ \t]*[\r\n\u2028\u2029]+[ \t]*/g, ' ').trim().toLowerCase()
+}
+
 function normalizeTags(tags) {
-	return [...new Set(tags.split(',').map(tag => tag.trim().toLowerCase()).filter(Boolean))].join(', ')
+	return [...new Set(tags.split(',').map(normalizeTag).filter(Boolean))].join(', ')
 }
 
 async function listRecipes(db, tag = '') {
-	if (!tag) return db.all('SELECT * FROM recipes ORDER BY id')
-	if (tag.includes(',')) return []
-	return db.all("SELECT * FROM recipes WHERE instr(', ' || tags || ',', ', ' || ? || ',') > 0 ORDER BY id", [tag])
+	const normalizedTag = normalizeTag(tag)
+	if (!normalizedTag) return db.all('SELECT * FROM recipes ORDER BY id')
+	if (normalizedTag.includes(',')) return []
+	return db.all("SELECT * FROM recipes WHERE instr(', ' || tags || ',', ', ' || ? || ',') > 0 ORDER BY id", [
+		normalizedTag,
+	])
 }
 
 function listCollections(db) {

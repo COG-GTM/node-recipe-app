@@ -73,7 +73,7 @@ router.get('/', (req, res) => {
 
 router.get('/recipes', withDb(async (req, res, db) => {
 	const tag = typeof req.query.tag === 'string' ? req.query.tag.trim() : ''
-	const recipes = await listRecipes(db, tag.toLowerCase())
+	const recipes = await listRecipes(db, tag)
 	res.render('recipes', { recipes, tag })
 }))
 

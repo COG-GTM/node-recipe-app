@@ -91,6 +91,20 @@ describe('Routes', () => {
     expect(unfiltered.body.locals.recipes).toHaveLength(2);
   });
 
+  test('line breaks in tags are treated as spaces on import and in filters', async () => {
+    const imported = await request(app).post('/recipes/import').send([
+      { title: 'Soup', tags: 'Family\r\nMeal, family meal, Weeknight\n Dinner' }
+    ]);
+    expect(imported.status).toBe(201);
+    const exported = await request(app).get('/recipes/export');
+    expect(exported.body[0].tags).toBe('family meal, weeknight dinner');
+
+    for (const tag of ['family meal', 'Family\nMeal', 'weeknight dinner']) {
+      const filtered = await request(app).get('/recipes').query({ tag });
+      expect(filtered.body.locals.recipes.map(row => row.title)).toEqual(['Soup']);
+    }
+  });
+
   test('collection routes create a collection and add or remove membership', async () => {
     const first = await db.run("INSERT INTO recipes (title) VALUES ('Soup')");
     const second = await db.run("INSERT INTO recipes (title) VALUES ('Toast')");
