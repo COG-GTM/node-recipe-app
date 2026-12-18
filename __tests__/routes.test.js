@@ -12,8 +12,6 @@ jest.mock('../src/database', () => ({
 // Simple app setup for testing
 function createTestApp() {
   const app = express();
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
   
   // Simple mock for res.render
   app.use((req, res, next) => {
@@ -176,6 +174,23 @@ describe('Routes', () => {
     expect((await request(app).post('/recipes/import').send([recipe])).status).toBe(201);
     await createInitialRecords(db);
     expect((await request(app).get('/recipes/export')).body).toEqual([expect.objectContaining(recipe)]);
+  });
+
+  test('the API and form can import an export larger than the default body limit', async () => {
+    const ingredients = 'x'.repeat(105000);
+    await db.run('INSERT INTO recipes (title, ingredients) VALUES (?, ?)', ['Large recipe', ingredients]);
+    const exported = await request(app).get('/recipes/export');
+    expect(Buffer.byteLength(exported.text)).toBeGreaterThan(100 * 1024);
+
+    const api = await request(app).post('/recipes/import').send(exported.body);
+    expect(api.status).toBe(201);
+    const form = await request(app).post('/recipes/import').type('form').send({ json: exported.text });
+    expect(form.status).toBe(302);
+    expect(await db.get('SELECT COUNT(*) AS count FROM recipes WHERE ingredients = ?', [ingredients]))
+      .toEqual({ count: 3 });
+
+    const ordinary = await request(app).post('/recipes').send({ title: 'Large recipe', ingredients });
+    expect(ordinary.status).toBe(413);
   });
 
   test('invalid JSON imports reject the whole batch', async () => {

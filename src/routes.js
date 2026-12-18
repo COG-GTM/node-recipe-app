@@ -37,25 +37,11 @@ function validateImport(recipes) {
 	return { recipes: validated }
 }
 
-router.get('/', (req, res) => {
-	res.render('home', { title: 'Recipe App' })
-})
-
-router.get('/recipes', withDb(async (req, res, db) => {
-	const tag = typeof req.query.tag === 'string' ? req.query.tag.trim() : ''
-	const recipes = await listRecipes(db, tag.toLowerCase())
-	res.render('recipes', { recipes, tag })
-}))
-
-router.get('/recipes/export', withDb(async (req, res, db) => {
-	res.attachment('recipes.json').json(await listRecipes(db))
-}))
-
-router.get('/recipes/import', (req, res) => {
-	res.render('import')
-})
-
-router.post('/recipes/import', withDb(async (req, res, db) => {
+const importBodyLimit = '5mb'
+router.post('/recipes/import', [
+	express.json({ limit: importBodyLimit }),
+	express.urlencoded({ extended: true, limit: importBodyLimit }),
+], withDb(async (req, res, db) => {
 	const isForm = req.is('application/x-www-form-urlencoded')
 	const json = isForm ? req.body?.json : ''
 	let payload = req.body
@@ -77,6 +63,27 @@ router.post('/recipes/import', withDb(async (req, res, db) => {
 	if (isForm) return res.redirect('/recipes')
 	res.status(201).json({ imported: recipes.length })
 }))
+
+router.use(express.json())
+router.use(express.urlencoded({ extended: true }))
+
+router.get('/', (req, res) => {
+	res.render('home', { title: 'Recipe App' })
+})
+
+router.get('/recipes', withDb(async (req, res, db) => {
+	const tag = typeof req.query.tag === 'string' ? req.query.tag.trim() : ''
+	const recipes = await listRecipes(db, tag.toLowerCase())
+	res.render('recipes', { recipes, tag })
+}))
+
+router.get('/recipes/export', withDb(async (req, res, db) => {
+	res.attachment('recipes.json').json(await listRecipes(db))
+}))
+
+router.get('/recipes/import', (req, res) => {
+	res.render('import')
+})
 
 router.get('/recipes/:id', withDb(async (req, res, db) => {
 	const recipeId = req.params.id
