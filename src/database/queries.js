@@ -1,5 +1,8 @@
 function normalizeTag(tag) {
-	return tag.replace(/[ \t]*[\r\n\u2028\u2029]+[ \t]*/g, ' ').trim().toLowerCase()
+	return tag
+		.replace(/[ \t\r\n\u2028\u2029]+/g, whitespace => /[\r\n\u2028\u2029]/.test(whitespace) ? ' ' : whitespace)
+		.trim()
+		.toLowerCase()
 }
 
 function normalizeTags(tags) {

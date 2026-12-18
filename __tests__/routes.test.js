@@ -105,6 +105,18 @@ describe('Routes', () => {
     }
   });
 
+  test('import and filtering preserve long runs of horizontal whitespace inside tags', async () => {
+    const tag = `family${' '.repeat(32000)}meal`;
+    const imported = await request(app).post('/recipes/import').send([{ title: 'Soup', tags: tag }]);
+    expect(imported.status).toBe(201);
+    expect((await request(app).get('/recipes/export')).body[0].tags).toBe(tag);
+
+    const filterTag = 'weeknight' + ' '.repeat(1000) + 'dinner';
+    await request(app).post('/recipes/import').send([{ title: 'Stew', tags: filterTag }]);
+    const filtered = await request(app).get('/recipes').query({ tag: filterTag });
+    expect(filtered.body.locals.recipes.map(row => row.title)).toEqual(['Stew']);
+  });
+
   test('collection routes create a collection and add or remove membership', async () => {
     const first = await db.run("INSERT INTO recipes (title) VALUES ('Soup')");
     const second = await db.run("INSERT INTO recipes (title) VALUES ('Toast')");
