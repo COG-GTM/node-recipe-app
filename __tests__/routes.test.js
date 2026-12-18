@@ -202,6 +202,19 @@ describe('Routes', () => {
     expect(await db.all('SELECT title FROM recipes ORDER BY id')).toEqual([{ title }, { title }]);
   });
 
+  test('a title-only recipe imports with empty editable ingredients and method', async () => {
+    expect((await request(app).post('/recipes/import').send([{ title: 'Oatmeal' }])).status).toBe(201);
+    const { id } = await db.get("SELECT id FROM recipes WHERE title = 'Oatmeal'");
+    const beforeEdit = await request(app).get(`/recipes/${id}`);
+    expect(beforeEdit.body.locals.recipe).toMatchObject({ ingredients: '', method: '' });
+
+    const edited = await request(app).post(`/recipes/${id}/edit`).type('form')
+      .send({ title: 'Rolled Oatmeal', ingredients: '', method: '' });
+    expect(edited.status).toBe(302);
+    const afterEdit = await request(app).get(`/recipes/${id}`);
+    expect(afterEdit.body.locals.recipe).toMatchObject({ title: 'Rolled Oatmeal', ingredients: '', method: '' });
+  });
+
   test('invalid JSON imports reject the whole batch', async () => {
     const wrongShape = await request(app).post('/recipes/import').send({ title: 'Not an array' });
     expect(wrongShape.status).toBe(400);

@@ -27,7 +27,7 @@ function validateImport(recipes) {
 		if (!recipe || typeof recipe.title !== 'string') {
 			return { error: `Recipe ${index + 1} must have a text title.` }
 		}
-		const { title, description = null, ingredients = null, method = null, tags = '' } = recipe
+		const { title, description = null, ingredients = '', method = '', tags = '' } = recipe
 		if ([description, ingredients, method].some(field => field !== null && typeof field !== 'string') ||
 			typeof tags !== 'string') {
 			return { error: `Recipe ${index + 1} must use text for description, ingredients, method and tags.` }
