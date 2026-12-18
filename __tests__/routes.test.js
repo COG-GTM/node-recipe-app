@@ -1,6 +1,7 @@
 const request = require('supertest');
 const express = require('express');
 const routes = require('../src/routes');
+const { createInitialRecords } = require('../src/database/seedData');
 const { initializeTestDb } = require('./test-database');
 
 // Mock the database module to use test database
@@ -168,6 +169,13 @@ describe('Routes', () => {
       { title: 'Pancakes', tags: 'quick, breakfast' },
       { title: 'Oatmeal', tags: '' }
     ]);
+  });
+
+  test('startup seeding leaves imported recipe text unchanged', async () => {
+    const recipe = { title: 'Round Trip', ingredients: 'Oil, salt', method: 'Stir. Cook' };
+    expect((await request(app).post('/recipes/import').send([recipe])).status).toBe(201);
+    await createInitialRecords(db);
+    expect((await request(app).get('/recipes/export')).body).toEqual([expect.objectContaining(recipe)]);
   });
 
   test('invalid JSON imports reject the whole batch', async () => {
