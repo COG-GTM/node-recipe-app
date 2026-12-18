@@ -6,8 +6,6 @@ const routes = require('./src/routes')
 const app = express()
 const PORT = process.env.PORT || 3000
 
-app.use(express.json())
-app.use(express.urlencoded({ extended: true }))
 app.use(express.static('public'))
 
 app.engine(
@@ -43,10 +41,13 @@ app.engine(
 )
 app.set('view engine', 'hbs')
 app.set('views', './views')
-initializeDb().catch(console.error)
-
 app.use('/', routes)
 
-app.listen(PORT, () => {
-	console.log(`Server running on port ${PORT}`)
+initializeDb().then(() => {
+	app.listen(PORT, () => {
+		console.log(`Server running on port ${PORT}`)
+	})
+}).catch(error => {
+	console.error(error)
+	process.exitCode = 1
 })

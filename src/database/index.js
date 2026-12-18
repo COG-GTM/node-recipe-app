@@ -4,8 +4,12 @@ const { createInitialRecords } = require('./seedData')
 
 async function initializeDb() {
 	const db = await getDbConnection()
-	await createTables(db)
-	await createInitialRecords(db)
+	try {
+		await createTables(db)
+		await createInitialRecords(db)
+	} finally {
+		await db.close()
+	}
 }
 
 module.exports = { getDbConnection, initializeDb }

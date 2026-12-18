@@ -1,0 +1,16 @@
+<div class="recipe-container">
+    <div class="recipe-header">
+        <h1>Import Recipes</h1>
+        <a href="/recipes" class="btn btn-secondary">Back to All Recipes</a>
+    </div>
+
+    <form action="/recipes/import" method="POST" class="recipe-form">
+        {{#if error}}<p role="alert">{{error}}</p>{{/if}}
+        <p>Paste a JSON array of recipes, such as a recipe export. Imported recipes are added as new recipes.</p>
+        <div class="form-group">
+            <label for="recipe-json">Recipe JSON:</label>
+            <textarea id="recipe-json" name="json" rows="12" placeholder='[{"title":"Pancakes","tags":"breakfast, quick"}]' required>{{json}}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Import Recipes</button>
+    </form>
+</div>
